@@ -1,0 +1,130 @@
+# Secrets MUST come from the environment / .env.docker (never commit real values).
+# Generate: python -c "import secrets; print(secrets.token_urlsafe(24))"
+x-db-password: &db-password ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.docker}
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-harvest}
+      POSTGRES_USER: ${POSTGRES_USER:-harvest}
+      POSTGRES_PASSWORD: *db-password
+    # No host port mapping: services reach it over the compose network as
+    # postgres:5432, avoiding a clash with any Postgres already on the host.
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Optional local object-storage stub. Not wired into the app (see README).
+  # Profile-gated and not published to the host by default.
+  minio:
+    image: minio/minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Set MINIO_ROOT_USER in .env.docker}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env.docker}
+    volumes:
+      - minio-data:/data
+    profiles: ["object-storage"]
+
+  # One-shot: apply migrations and seed demo data, then exit. Every long-running
+  # service waits for this to complete so nothing races the schema.
+  migrate:
+    build: .
+    image: harvest-app:${APP_VERSION:-latest}
+    command: sh -c "python manage.py migrate --noinput && python manage.py seed_plans && python manage.py seed_demo"
+    env_file: .env.docker
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  web:
+    build: .
+    image: harvest-app:${APP_VERSION:-latest}
+    # The request path is I/O-bound (cache/DB/broker), not CPU-bound: sync workers
+    # cap concurrency at --workers and queue everything else, which blew the
+    # redirect p95. gthread lets each worker serve many in-flight requests.
+    command: >
+      gunicorn harvest.wsgi:application --bind 0.0.0.0:8000
+      --worker-class gthread --workers 3 --threads 8
+      --timeout 60 --graceful-timeout 30 --access-logfile -
+    env_file: .env.docker
+    ports:
+      - "8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/ops/healthz/').status==200 else 1)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  # Nightly logical backup. In production use a managed/scheduled equivalent;
+  # see docs/backup-restore.md and docs/dr-plan.md (RTO 4h / RPO 24h).
+  backup:
+    image: postgres:17
+    entrypoint: ["/bin/sh", "-c"]
+    command: >
+      "while true; do
+         DATABASE_URL=postgres://$${POSTGRES_USER:-harvest}:$${POSTGRES_PASSWORD}@postgres:5432/$${POSTGRES_DB:-harvest}
+         BACKUP_DIR=/backups RETAIN_DAYS=14 /scripts/backup.sh || echo '[backup] FAILED';
+         sleep 86400;
+       done"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-harvest}
+      POSTGRES_PASSWORD: *db-password
+      POSTGRES_DB: ${POSTGRES_DB:-harvest}
+    volumes:
+      - ./ops/scripts:/scripts:ro
+      - backup-data:/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+    profiles: ["backup"]
+
+  worker:
+    build: .
+    image: harvest-app:${APP_VERSION:-latest}
+    # --max-tasks-per-child bounds memory; SIGTERM triggers a warm shutdown so
+    # in-flight fetches finish before the container exits (see stop_grace_period).
+    command: celery -A harvest worker -l INFO --max-tasks-per-child=100
+    env_file: .env.docker
+    stop_grace_period: 60s
+    stop_signal: SIGTERM
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  beat:
+    build: .
+    image: harvest-app:${APP_VERSION:-latest}
+    command: celery -A harvest beat -l INFO
+    env_file: .env.docker
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  minio-data:
+  backup-data:
