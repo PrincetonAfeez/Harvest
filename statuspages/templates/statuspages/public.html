@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ status_page.name }} status{% endblock %}
+{% block content %}
+<section class="status-page">
+  <h1>{{ status_page.name }}</h1>
+  {% if status_page.description %}<p class="status-description">{{ status_page.description }}</p>{% endif %}
+
+  <p class="status-overall status-{{ overall_status }}">
+    <span class="status-dot status-dot-{{ overall_status }}"></span>
+    Overall status: <strong>{{ overall_status }}</strong>
+  </p>
+
+  <h2>Components</h2>
+  <ul class="status-components">
+    {% for component in components %}
+    <li class="status-component">
+      <span class="status-dot status-dot-{{ component.status }}"></span>
+      <span class="status-component-name">{{ component.name }}</span>
+      <span class="status-component-state">{{ component.status }}</span>
+      {% if show_uptime and component.uptime is not None %}
+      <span class="status-component-uptime">{{ component.uptime }}% uptime (90d)</span>
+      {% endif %}
+    </li>
+    {% empty %}
+    <li class="status-component status-empty">No components configured.</li>
+    {% endfor %}
+  </ul>
+
+  <h2>Recent incidents</h2>
+  <ul class="status-incidents">
+    {% for incident in incidents %}
+    <li class="status-incident status-incident-{{ incident.status }}">
+      <span class="status-incident-title">{{ incident.title }}</span>
+      <span class="status-incident-state">{{ incident.get_status_display }}</span>
+      <span class="status-incident-time">{{ incident.created_at }}</span>
+    </li>
+    {% empty %}
+    <li class="status-incident status-empty">No recent incidents.</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}
