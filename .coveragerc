@@ -1,0 +1,20 @@
+[run]
+branch = False
+source = .
+omit =
+    */migrations/*
+    */tests/*
+    tests/*
+    manage.py
+    harvest/asgi.py
+    harvest/wsgi.py
+    */management/commands/*
+    ops/scripts/*
+
+[report]
+skip_covered = False
+show_missing = True
+exclude_lines =
+    pragma: no cover
+    raise NotImplementedError
+    if TYPE_CHECKING:
