@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Continue to URL{% endblock %}
+{% block content %}
+<section class="warning">
+  <h1>Review destination</h1>
+  <p>This short link requires a warning screen before redirecting.</p>
+  <p class="destination">{{ link.destination_url_snapshot }}</p>
+  <a class="button" href="?continue=1">Continue</a>
+</section>
+{% endblock %}

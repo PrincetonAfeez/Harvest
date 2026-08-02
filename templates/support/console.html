@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Support Console{% endblock %}
+{% block content %}
+<h1>Support Console</h1>
+
+<section class="grid three">
+  <div>
+    <h2>Organizations</h2>
+    {% for org in organizations %}
+    <div class="row">
+      <span>{{ org.name }}{% if org.is_suspended %} <em>(suspended)</em>{% endif %}</span>
+      <form method="post" action="{% url 'support-suspend-org' org.id %}">
+        {% csrf_token %}
+        <input type="text" name="reason" placeholder="reason" required>
+        <button type="submit">Suspend</button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+  <div>
+    <h2>Recent Jobs</h2>
+    {% for job in jobs %}
+    <div class="row">
+      <span>{{ job.job_type }} — {{ job.status }}</span>
+      {% if job.status == "failed" %}
+      <form method="post" action="{% url 'support-retry-job' job.id %}">
+        {% csrf_token %}
+        <input type="text" name="reason" placeholder="reason" required>
+        <button type="submit">Retry</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <div>
+    <h2>Fetch Diagnostics</h2>
+    {% for fetch in fetches %}
+    <p>{{ fetch.requested_url }} — {{ fetch.failure_category|default:fetch.status_code }}{% if fetch.resolved_ip_class %} [{{ fetch.resolved_ip_class }}]{% endif %}</p>
+    {% endfor %}
+  </div>
+</section>
+
+<section>
+  <h2>Monitors</h2>
+  {% for monitor in monitors %}
+  <div class="row">
+    <span>{{ monitor.name }} — {{ monitor.status }}</span>
+    <form method="post" action="{% if monitor.status == 'active' %}{% url 'support-pause-monitor' monitor.id %}{% else %}{% url 'support-resume-monitor' monitor.id %}{% endif %}">
+      {% csrf_token %}
+      <input type="text" name="reason" placeholder="reason" required>
+      <button type="submit">{% if monitor.status == 'active' %}Pause{% else %}Resume{% endif %}</button>
+    </form>
+  </div>
+  {% empty %}<p>No monitors.</p>{% endfor %}
+</section>
+
+<section>
+  <h2>Audit Timeline</h2>
+  {% for audit in audits %}
+  <p><strong>{{ audit.event_type }}</strong> — {{ audit.reason }} <small>{{ audit.created_at }}</small></p>
+  {% empty %}<p>No audit events.</p>{% endfor %}
+</section>
+{% endblock %}

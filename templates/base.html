@@ -1,0 +1,42 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Harvest{% endblock %}</title>
+  <script src="{% static 'js/htmx.min.js' %}" defer></script>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{% url 'web-dashboard' %}">Harvest</a>
+    <nav>
+      <a href="{% url 'web-dashboard' %}">Dashboard</a>
+      <a href="{% url 'web-incidents' %}">Incidents</a>
+      <a href="{% url 'web-monitors' %}">Monitors</a>
+      <a href="{% url 'web-shortlinks' %}">Short Links</a>
+      <a href="{% url 'web-watchers' %}">Watchers</a>
+      <a href="{% url 'web-alerts' %}">Alerts</a>
+      <a href="{% url 'web-usage' %}">Usage</a>
+      <a href="/api/docs/">API Docs</a>
+      {% if user.is_authenticated %}
+      {% if organizations and organizations|length > 1 %}
+      <form method="post" action="{% url 'web-switch-org' %}" class="org-switcher">
+        {% csrf_token %}
+        <label for="org-switch">Org</label>
+        <select id="org-switch" name="organization_id" onchange="this.form.submit()">
+          {% for org in organizations %}
+          <option value="{{ org.id }}" {% if organization and org.id == organization.id %}selected{% endif %}>{{ org.name }}</option>
+          {% endfor %}
+        </select>
+      </form>
+      {% endif %}
+      <form method="post" action="{% url 'logout' %}" class="inline-logout">{% csrf_token %}<button type="submit">Sign out</button></form>
+      {% endif %}
+    </nav>
+  </header>
+  <main class="shell">{% block content %}{% endblock %}</main>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

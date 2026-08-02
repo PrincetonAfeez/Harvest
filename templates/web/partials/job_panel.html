@@ -1,0 +1,11 @@
+<h2>Jobs</h2>
+<div class="job-list">
+  {% for job in jobs %}
+  <div class="job-row">
+    <span>{{ job.job_type }}</span>
+    <strong>{{ job.status }}</strong>
+  </div>
+  {% empty %}
+  <p>No jobs yet.</p>
+  {% endfor %}
+</div>

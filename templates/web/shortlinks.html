@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Short Links - Harvest{% endblock %}
+{% block content %}
+<h1>Short-Link Manager</h1>
+<table>
+  <thead><tr><th>Code</th><th>Destination</th><th>Status</th><th>Clicks</th><th></th></tr></thead>
+  <tbody>
+    {% for link in links %}
+    <tr>
+      <td>{{ link.short_code }}</td>
+      <td>{{ link.destination_url_snapshot }}</td>
+      <td>{{ link.status }}{% if link.require_interstitial %} <em>(flagged)</em>{% endif %}</td>
+      <td>{{ link.click_count }}{% if link.max_clicks %}/{{ link.max_clicks }}{% endif %}</td>
+      <td>
+        {% if link.status == "active" %}
+        <form method="post" action="{% url 'web-shortlink-disable' link.id %}">{% csrf_token %}<button type="submit">Disable</button></form>
+        {% endif %}
+      </td>
+    </tr>
+    {% empty %}<tr><td colspan="5">No short links.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

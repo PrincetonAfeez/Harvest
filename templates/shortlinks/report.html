@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Report short link{% endblock %}
+{% block content %}
+<section class="report">
+  <h1>Report abuse</h1>
+  <p>Report the short link <code>{{ short_code }}</code> for abuse or malicious content.</p>
+  <form method="post">
+    {% csrf_token %}
+    <label>Your email (optional)<input type="email" name="email"></label>
+    <label>Reason<textarea name="reason" required></textarea></label>
+    <button type="submit">Submit report</button>
+  </form>
+</section>
+{% endblock %}

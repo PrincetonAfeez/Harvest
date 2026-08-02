@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Monitors - Harvest{% endblock %}
+{% block content %}
+<h1>Health Monitors</h1>
+<table>
+  <thead><tr><th>Name</th><th>URL</th><th>Interval</th><th>Status</th><th>Last code</th><th></th></tr></thead>
+  <tbody>
+    {% for monitor in monitors %}
+    <tr>
+      <td>{{ monitor.name }}</td>
+      <td>{{ monitor.url_asset.normalized_url }}</td>
+      <td>{{ monitor.check_interval_seconds }}s</td>
+      <td>{{ monitor.status }}</td>
+      <td>{{ monitor.last_status_code|default:"-" }}</td>
+      <td>
+        <form method="post" action="{% url 'web-monitor-toggle' monitor.id %}">{% csrf_token %}
+          <button type="submit">{% if monitor.status == 'active' %}Pause{% else %}Resume{% endif %}</button>
+        </form>
+      </td>
+    </tr>
+    {% empty %}<tr><td colspan="6">No monitors.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

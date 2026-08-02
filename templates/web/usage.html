@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Usage - Harvest{% endblock %}
+{% block content %}
+<h1>Usage &amp; Quotas</h1>
+<p>Metrics for {{ today }}.</p>
+<table>
+  <thead><tr><th>Metric</th><th>Quantity</th><th>Workspace</th></tr></thead>
+  <tbody>
+    {% for row in usage %}
+    <tr><td>{{ row.metric }}</td><td>{{ row.quantity }}</td><td>{{ row.workspace_id|default:"org-wide" }}</td></tr>
+    {% empty %}<tr><td colspan="3">No usage recorded today.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ asset.hostname }} - Harvest{% endblock %}
+{% block content %}
+<section class="detail-head">
+  <p class="eyebrow">{{ asset.registered_domain }}</p>
+  <h1>{{ asset.normalized_url }}</h1>
+</section>
+<section class="grid three">
+  <div>
+    <h2>Metadata</h2>
+    {% for snapshot in asset.metadata_snapshots.all|slice:":5" %}
+      <p><strong>{{ snapshot.title|default:"Untitled" }}</strong><br>{{ snapshot.created_at }}</p>
+    {% empty %}<p>No metadata snapshots yet.</p>{% endfor %}
+  </div>
+  <div>
+    <h2>Redirects</h2>
+    {% for trace in asset.redirect_traces.all|slice:":5" %}
+      <p>{{ trace.status }} - {{ trace.hop_count }} hops</p>
+    {% empty %}<p>No redirect traces yet.</p>{% endfor %}
+  </div>
+  <div>
+    <h2>Health</h2>
+    {% for monitor in asset.health_monitors.all|slice:":5" %}
+      <p>{{ monitor.name }} - {{ monitor.status }}</p>
+    {% empty %}<p>No monitors yet.</p>{% endfor %}
+  </div>
+</section>
+{% endblock %}

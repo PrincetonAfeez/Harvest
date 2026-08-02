@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Watchers - Harvest{% endblock %}
+{% block content %}
+<h1>Feed &amp; Sitemap Watchers</h1>
+<section class="grid">
+  <div>
+    <h2>Feeds</h2>
+    <table>
+      <thead><tr><th>URL</th><th>Status</th><th>Last success</th></tr></thead>
+      <tbody>
+        {% for feed in feeds %}
+        <tr><td>{{ feed.url_asset.normalized_url }}</td><td>{{ feed.status }}</td><td>{{ feed.last_success_at|default:"-" }}</td></tr>
+        {% empty %}<tr><td colspan="3">No feed subscriptions.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div>
+    <h2>Sitemaps</h2>
+    <table>
+      <thead><tr><th>URL</th><th>Status</th><th>Last success</th></tr></thead>
+      <tbody>
+        {% for sitemap in sitemaps %}
+        <tr><td>{{ sitemap.url_asset.normalized_url }}</td><td>{{ sitemap.status }}</td><td>{{ sitemap.last_success_at|default:"-" }}</td></tr>
+        {% empty %}<tr><td colspan="3">No sitemap subscriptions.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

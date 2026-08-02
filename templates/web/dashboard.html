@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Harvest Dashboard{% endblock %}
+{% block content %}
+<section class="dashboard-head">
+  <div>
+    <p class="eyebrow">{{ organization.name }}</p>
+    <h1>URL Intelligence</h1>
+  </div>
+  <form class="url-form" method="post" action="{% url 'web-submit-url' %}"
+        hx-post="{% url 'web-submit-url' %}" hx-target="#asset-table" hx-swap="outerHTML">
+    {% csrf_token %}
+    {{ form.url }}
+    <button type="submit">Add URL</button>
+  </form>
+</section>
+
+<!-- Surfaced by the htmx error handlers below: a failed request must be visible,
+     not a silently frozen panel. -->
+<div id="connection-error" class="banner error" role="alert" hidden>
+  <span>Lost connection to Harvest — showing the last known state. Retrying…</span>
+  <button type="button" onclick="window.location.reload()">Reload</button>
+</div>
+
+<section class="grid">
+  <div>
+    <h2>Assets</h2>
+    {% include "web/partials/asset_table.html" %}
+  </div>
+  <aside id="job-panel" hx-get="{% url 'web-job-panel' %}" hx-trigger="load, every 4s" hx-swap="innerHTML">
+    {% include "web/partials/job_panel.html" %}
+  </aside>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/htmx-errors.js' %}" defer></script>
+{% endblock %}
