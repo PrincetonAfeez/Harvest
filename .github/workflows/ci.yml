@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+env:
+  DATABASE_URL: postgres://harvest:harvest@localhost:5432/harvest
+  CACHE_URL: redis://localhost:6379/1
+  CELERY_TASK_ALWAYS_EAGER: "True"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: harvest
+          POSTGRES_USER: harvest
+          POSTGRES_PASSWORD: harvest
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Install locked dependencies
+        run: python -m pip install --require-hashes -r requirements.lock
+
+      - name: Lock is in sync with requirements.in
+        run: |
+          python -m pip install pip-tools
+          pip-compile --generate-hashes --quiet --output-file=/tmp/check.lock requirements.in
+          diff -q <(grep -vE '^\s*#' requirements.lock) <(grep -vE '^\s*#' /tmp/check.lock) \
+            || { echo '::error::requirements.lock is stale — run: pip-compile --generate-hashes --output-file=requirements.lock requirements.in'; exit 1; }
+
+      - name: System check
+        run: python manage.py check
+
+      - name: Migration check (fails if a model change has no migration)
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Tests (against Postgres)
+        run: pytest -q
+
+      - name: Lint
+        run: ruff check .
+
+      - name: OpenAPI schema generates
+        run: python manage.py spectacular --file /tmp/schema.yml
+
+      - name: Dependency vulnerability scan
+        run: pip-audit --progress-spinner off
+
+      - name: SAST (bandit)
+        # Automated static analysis. NOT a substitute for the independent
+        # penetration test tracked in docs/pentest-scope.md.
+        run: bandit -r . -x ./tests,./.venv,./staticfiles -ll -q
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image (tagged by commit — rollback needs versioned images)
+        run: docker build -t harvest-app:${{ github.sha }} .
+      - name: Smoke test image
+        run: docker run --rm -e DEBUG=True harvest-app:${{ github.sha }} python manage.py check
