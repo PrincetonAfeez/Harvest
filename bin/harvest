@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Minimal Harvest API CLI.
+
+Usage:
+  HARVEST_API_KEY=hvst_... HARVEST_URL=https://harvest.example bin/harvest <command> [args]
+
+Commands:
+  assets                       list URL assets
+  submit <url>                 submit a URL for enrichment
+  monitors                     list monitors
+  shortlinks                   list short links
+  usage                        show today's usage
+  plans                        list billing plans
+
+A fuller SDK/Terraform provider can be generated from the OpenAPI schema at
+/api/schema/ (drf-spectacular); this CLI is a thin convenience wrapper.
+"""
+import json
+import os
+import sys
+import urllib.request
+
+BASE = os.environ.get("HARVEST_URL", "http://localhost:8000").rstrip("/")
+KEY = os.environ.get("HARVEST_API_KEY", "")
+
+
+def call(method, path, body=None):
+    req = urllib.request.Request(f"{BASE}/api/v1{path}", method=method)
+    req.add_header("Authorization", f"Bearer {KEY}")
+    req.add_header("Content-Type", "application/json")
+    data = json.dumps(body).encode() if body is not None else None
+    with urllib.request.urlopen(req, data=data) as resp:
+        return json.loads(resp.read() or "{}")
+
+
+def main(argv):
+    if not argv:
+        print(__doc__)
+        return 1
+    cmd, *rest = argv
+    if cmd == "assets":
+        print(json.dumps(call("GET", "/url-assets/"), indent=2))
+    elif cmd == "submit" and rest:
+        print(json.dumps(call("POST", "/url-assets/", {"original_url": rest[0]}), indent=2))
+    elif cmd == "monitors":
+        print(json.dumps(call("GET", "/monitors/"), indent=2))
+    elif cmd == "shortlinks":
+        print(json.dumps(call("GET", "/short-links/"), indent=2))
+    elif cmd == "usage":
+        print(json.dumps(call("GET", "/usage/"), indent=2))
+    elif cmd == "plans":
+        print(json.dumps(call("GET", "/plans/"), indent=2))
+    else:
+        print(__doc__)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
