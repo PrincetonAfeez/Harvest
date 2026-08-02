@@ -1,0 +1,8 @@
+"""Django AppConfig for polite crawl jobs and robots handling."""
+
+from django.apps import AppConfig
+
+
+class CrawlerConfig(AppConfig):
+    default_auto_field = "django.db.models.BigAutoField"
+    name = "crawler"
