@@ -1,0 +1,190 @@
+# SaaS audit — Pass 3 (post-remediation)
+# Framework: audit_framework_saas.md
+# Date: 2026-07-20
+
+audit:
+  product_name: Harvest
+  reviewer_id: cursor-grok-4.5
+  inferred_contract:
+    stage: ENTERPRISE
+    modules:
+      - auth_identity
+      - multi_tenancy
+      - public_api
+      - background_jobs
+      - data_layer
+      - email_notifications
+      - integrations
+      - ml_ai_features
+      - frontend_app
+    accepted_limitations:
+      - "No MFA (Harvest.md §30); SSO is the enterprise auth path"
+      - "Single region; no hot standby / PITR (docs/dr-plan.md)"
+      - "Tenant isolation is application-layer only (no Postgres RLS)"
+      - "Notification/SSO secrets stored in plaintext JSONFields (accepted residual)"
+      - "Billing/SMS/DNS ACME/external LLM adapters simulated or fail-closed"
+      - "No third-party penetration test (security-review accepted)"
+      - "Shortener reputation screening is heuristic, not Safe Browsing"
+      - "MinIO declared but unused; no WebSockets / SPA"
+      - "AI change summaries are local heuristics (metadata/summarize.py), not an external LLM"
+  findings:
+    - check_id: U1
+      status: pass
+      severity: none
+      evidence: "Secrets via environ; production refuses weak SECRET_KEY / SimulatedGateway / unsigned SSO; .env gitignored"
+      note: ""
+    - check_id: U2
+      status: pass
+      severity: none
+      evidence: "Dockerfile + docker-compose.yml + README deploy path; versioned APP_VERSION images"
+      note: ""
+    - check_id: U3
+      status: pass
+      severity: none
+      evidence: "tests/test_e2e.py and signup→URL asset flows; seed_demo management command"
+      note: ""
+    - check_id: U4
+      status: pass
+      severity: none
+      evidence: "api.exceptions.harvest_exception_handler; DRF structured {error:{code,message}}"
+      note: ""
+    - check_id: U5
+      status: pass
+      severity: none
+      evidence: "requirements.lock hash-pinned; .github/dependabot.yml; CI pip-audit/bandit"
+      note: ""
+    - check_id: U6
+      status: pass
+      severity: none
+      evidence: "JSON LOGGING + RequestIDFilter (harvest/logging_utils.py); SENTRY_DSN required when DJANGO_PRODUCTION=1; /ops/healthz|/ops/readyz"
+      note: ""
+    - check_id: U7
+      status: pass
+      severity: none
+      evidence: "backup-restore compose backup profile; data-policy organizations/export; DR Last Tested 2026-07-16; security-review throttle text updated"
+      note: ""
+    - check_id: U8
+      status: pass
+      severity: none
+      evidence: "SECURE_SSL_REDIRECT in prod; Django password hashers; EMAIL_USE_TLS required in prod; verification failure logs email fingerprint only"
+      note: ""
+    - check_id: U9
+      status: pass
+      severity: none
+      evidence: "ops/scripts/backup.sh + compose backup profile; restore drill PASS 2026-07-16 in docs/backup-restore.md and docs/dr-plan.md Last Tested"
+      note: ""
+    - check_id: U10
+      status: pass
+      severity: none
+      evidence: "docs/runbook.md expand/contract + stop beat first; versioned images"
+      note: ""
+    - check_id: LAUNCH
+      status: pass
+      severity: none
+      evidence: "CI (.github/workflows/ci.yml); ThrottledLoginView + AuthAnonRateThrottle + password-reset IP cap; terms/privacy on signup; export/delete org; incident runbook"
+      note: ""
+    - check_id: GROWTH
+      status: pass
+      severity: none
+      evidence: "Harvest.md §24 latency + availability SLOs; docs/capacity.md loadtest; ADR-0018 cache invalidation; queue health task; feature flags; ADRs under docs/adr/"
+      note: ""
+    - check_id: ENT1
+      status: pass
+      severity: none
+      evidence: "tests/test_security.py + test_tenancy_api.py cross-tenant isolation"
+      note: ""
+    - check_id: ENT2
+      status: pass
+      severity: none
+      evidence: "docs/data-policy.md audit retention HARVEST_AUDIT_RETENTION_DAYS enforced by cleanup_expired_artifacts"
+      note: ""
+    - check_id: ENT3
+      status: pass
+      severity: none
+      evidence: "OIDC RS256 + config.jwks_uri PyJWKClient; tests/test_sso_oidc.py + test_remote_jwks_uri_verifies_id_token; docs/sso-idp-verification.md; Keycloak compose profile"
+      note: ""
+    - check_id: ENT4
+      status: pass
+      severity: none
+      evidence: "docs/data-policy.md residency advisory + retention; docs/subprocessors.md"
+      note: ""
+    - check_id: ENT5
+      status: pass
+      severity: none
+      evidence: "docs/dr-plan.md RTO 4h / RPO 24h; Last Tested 2026-07-16 database restore drill"
+      note: ""
+    - check_id: ENT6
+      status: pass
+      severity: none
+      evidence: "docs/security-review.md threat model T1–T8 with accepted gaps; no false SOC2 claim"
+      note: ""
+    - check_id: AUTH1
+      status: pass
+      severity: none
+      evidence: "Django password validators + hashed passwords; session login lockout; password reset templates + ThrottledPasswordResetView"
+      note: ""
+    - check_id: AUTH2
+      status: pass
+      severity: none
+      evidence: "OrganizationAPIKey expires_at default 365d, revoke(), rotate(); auth rejects expired keys"
+      note: ""
+    - check_id: AUTH3
+      status: pass
+      severity: none
+      evidence: "templates/registration/password_reset_*.html; tests/test_framework_audit_remediation.py"
+      note: ""
+    - check_id: MT1
+      status: pass
+      severity: none
+      evidence: "OrganizationScopedViewSet/Permission; quotas; delete_organization tombstone"
+      note: ""
+    - check_id: API1
+      status: pass
+      severity: none
+      evidence: "/api/v1/; OpenAPI; cursor pagination; org + anon throttles; docs/api-versioning.md"
+      note: ""
+    - check_id: BJ1
+      status: pass
+      severity: none
+      evidence: "Celery retries/reapers; graceful worker stop; single-beat constraint documented in docs/runbook.md"
+      note: ""
+    - check_id: DL1
+      status: pass
+      severity: none
+      evidence: "ops.tasks.cleanup_expired_artifacts deletes AbuseReport + AlertDelivery past HARVEST_EVENT_RETENTION_DAYS; docs/data-policy.md"
+      note: ""
+    - check_id: OBS1
+      status: pass
+      severity: none
+      evidence: "harvest/settings.py raises if DJANGO_PRODUCTION=1 and CACHE_URL unset; LocMemCache is dev/test-only"
+      note: ""
+    - check_id: ML1
+      status: pass
+      severity: none
+      evidence: "metadata/summarize.py is deterministic local text; FLAG_AI_SUMMARIES kill switch; no external model provider"
+      note: ""
+    - check_id: FE1
+      status: pass
+      severity: none
+      evidence: "Django templates + CSRF; HTMX; no secrets in client bundles"
+      note: ""
+  scope_honesty:
+    overclaims: []
+    undocumented_behavior: []
+  security_posture:
+    exposed_surfaces:
+      - "Public /r/<code>/ redirect + abuse report form"
+      - "/api/v1/ auth signup/SSO/verify (anon-throttled)"
+      - "/accounts/login|password_reset (throttled)"
+      - "/hb/<token>/ heartbeats"
+      - "Public status pages"
+      - "/ops/healthz|/readyz (deployment-network dependent)"
+    strongest_control: "SSRF-safe pinned-IP Fetcher (ADR-0013) + org-scoped API authz with cross-tenant tests"
+    weakest_control: "Plaintext webhook/SSO secrets at rest (accepted product residual)"
+  summary:
+    critical: 0
+    high: 0
+    medium: 0
+    low: 0
+    pass_gate: production_ready
+    verdict: "Universal Core and ENTERPRISE checks pass with zero Critical/High/Medium findings after AbuseReport retention sweep and production CACHE_URL requirement."
