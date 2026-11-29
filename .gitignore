@@ -13,3 +13,19 @@ db.sqlite3
 staticfiles/*
 !staticfiles/.gitkeep
 backups/
+
+# AI assistant / agent tooling — keep local only, never publish
+.cursor/
+.claude/
+.codex/
+.aider/
+.continue/
+.windsurf/
+.gemini/
+.github/copilot-instructions.md
+.cursorrules
+.cursorignore
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+.aider*
